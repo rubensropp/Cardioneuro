@@ -1,0 +1,1432 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CardioNeuro Watch & Sim — Sinais Vitais, Smartwatch, Infarto e AVC</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- QRCode.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            navy: {
+              950: '#050C17',
+              900: '#0B192C',
+              800: '#132743',
+              700: '#1E3A5F',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    @keyframes heartbeat {
+      0%, 100% { transform: scale(1); }
+      15% { transform: scale(1.28); }
+      30% { transform: scale(1); }
+      45% { transform: scale(1.16); }
+      60% { transform: scale(1); }
+    }
+
+    .animate-heartbeat {
+      animation: heartbeat var(--beat-duration, 0.8s) infinite ease-in-out;
+    }
+
+    @keyframes pulse-border {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.65); }
+      50% { box-shadow: 0 0 0 14px rgba(239, 68, 68, 0); }
+    }
+
+    .alert-pulse {
+      animation: pulse-border 1.5s infinite;
+    }
+
+    @keyframes ppg-glow {
+      0%, 100% { opacity: 0.45; transform: scale(0.95); }
+      50% { opacity: 1; transform: scale(1.12); }
+    }
+
+    .ppg-sensor-glow {
+      animation: ppg-glow var(--beat-duration, 0.8s) infinite ease-in-out;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 7px;
+      border-radius: 999px;
+      background: #1E293B;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -6px;
+      background-color: #06B6D4;
+      height: 19px;
+      width: 19px;
+      border-radius: 50%;
+      border: 3px solid #0B192C;
+      box-shadow: 0 0 10px rgba(6, 182, 212, 0.5);
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.16);
+    }
+
+    .watch-bezel {
+      background: linear-gradient(145deg, #2A3441 0%, #0F172A 55%, #1E293B 100%);
+      box-shadow:
+        0 25px 50px -12px rgba(0, 0, 0, 0.75),
+        inset 0 2px 3px rgba(255, 255, 255, 0.2),
+        inset 0 -3px 6px rgba(0, 0, 0, 0.8);
+    }
+
+    .watch-strap {
+      background: repeating-linear-gradient(
+        0deg,
+        #0F172A,
+        #0F172A 6px,
+        #182234 6px,
+        #182234 12px
+      );
+    }
+  </style>
+</head>
+<body class="bg-navy-950 text-slate-100 font-sans antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+
+
+
+  <!-- CABEÇALHO DE NAVEGAÇÃO -->
+  <header class="bg-navy-950/90 backdrop-blur-md sticky top-0 z-40 border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <a href="#" class="flex items-center gap-3 group">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-teal-600 flex items-center justify-center text-navy-950 shadow-lg shadow-cyan-500/20 group-hover:scale-105 transition">
+          <i data-lucide="watch" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <span class="font-extrabold text-lg tracking-tight text-white block leading-none">
+            CardioNeuro <span class="text-cyan-400">Watch & Sim</span>
+          </span>
+          <span class="text-[11px] font-medium text-slate-400 tracking-wide">Simulador de Sinais Vitais, Infarto & AVC</span>
+        </div>
+      </a>
+
+      <nav class="hidden xl:flex items-center gap-5 text-sm font-medium text-slate-300">
+        <a href="#simulador" class="hover:text-cyan-400 transition">Simulador & ECG</a>
+        <a href="#central-alertas" class="hover:text-cyan-400 transition">Alertas Simulados</a>
+        <a href="#sinais-vitais" class="hover:text-cyan-400 transition">Sinais Vitais & S.A.M.U.</a>
+        <a href="#smartwatches" class="hover:text-cyan-400 transition">Smartwatches</a>
+        <a href="#compartilhar" class="inline-flex items-center gap-1.5 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 px-3.5 py-2 rounded-xl transition border border-cyan-500/30">
+          <i data-lucide="qr-code" class="w-4 h-4"></i>
+          Link & QR Code
+        </a>
+      </nav>
+
+      <a href="#compartilhar" class="xl:hidden inline-flex items-center gap-1.5 bg-cyan-500/15 text-cyan-300 font-semibold px-3 py-2 rounded-xl text-xs border border-cyan-500/30">
+        <i data-lucide="qr-code" class="w-4 h-4"></i>
+        QR Code
+      </a>
+    </div>
+  </header>
+
+  <!-- 1, 2 & 3: MOSTRADOR SMARTWATCH + PAINEL DE CONTROLE + GRÁFICO ECG -->
+  <section id="simulador" class="py-10 sm:py-14 px-4 max-w-7xl mx-auto">
+    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-7">
+      <div>
+        <span class="text-cyan-400 font-bold text-xs uppercase tracking-wider">Telemetria Interativa Simulada</span>
+        <h1 class="text-2xl sm:text-4xl font-extrabold text-white mt-1">
+          CardioNeuro Watch & Sim
+        </h1>
+        <p class="text-slate-400 text-sm sm:text-base mt-1">
+          Sincronize o mostrador do smartwatch com o monitor clínico, alterne cenários ou ajuste os sinais vitais manualmente.
+        </p>
+      </div>
+
+      <!-- Alternância de Oscilação ao Vivo + Som de Alerta -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button type="button" id="btnAutoSim" onclick="toggleAutoSimulation()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-slate-700 bg-navy-900 hover:bg-navy-800 text-slate-200 transition">
+          <i data-lucide="play" id="iconAutoSim" class="w-4 h-4 text-cyan-400"></i>
+          <span id="textAutoSim">Oscilação ao Vivo: OFF</span>
+        </button>
+
+        <button type="button" id="btnSound" onclick="toggleSound()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-slate-700 bg-navy-900 hover:bg-navy-800 text-slate-200 transition">
+          <i data-lucide="volume-x" id="iconSound" class="w-4 h-4 text-slate-400"></i>
+          <span id="textSound">Som de Alerta: Mudo</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- BOTÕES DE CENÁRIOS -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 mb-7">
+      <button type="button" onclick="applyPreset('normal')" id="preset-normal" class="preset-btn flex items-center gap-3.5 p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-950/40 text-left transition">
+        <div class="w-11 h-11 rounded-xl bg-emerald-500 text-navy-950 flex items-center justify-center shrink-0">
+          <i data-lucide="heart-pulse" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <div class="font-bold text-white text-sm">Cenário: Estável</div>
+          <div class="text-xs text-slate-300">Ritmo sinusal regular e parâmetros dentro da faixa</div>
+        </div>
+      </button>
+
+      <button type="button" onclick="applyPreset('infarto')" id="preset-infarto" class="preset-btn flex items-center gap-3.5 p-4 rounded-2xl border-2 border-slate-800 bg-navy-900/80 hover:border-red-500/60 text-left transition">
+        <div class="w-11 h-11 rounded-xl bg-red-500/20 text-red-400 flex items-center justify-center shrink-0">
+          <i data-lucide="flame" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <div class="font-bold text-white text-sm">Alerta Cardíaco / Infarto</div>
+          <div class="text-xs text-slate-400">Taquicardia, queda de SpO₂ e Supra de ST simulado</div>
+        </div>
+      </button>
+
+      <button type="button" onclick="applyPreset('avc')" id="preset-avc" class="preset-btn flex items-center gap-3.5 p-4 rounded-2xl border-2 border-slate-800 bg-navy-900/80 hover:border-amber-500/60 text-left transition">
+        <div class="w-11 h-11 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
+          <i data-lucide="brain" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <div class="font-bold text-white text-sm">Alerta Neurológico / AVC</div>
+          <div class="text-xs text-slate-400">Crise hipertensiva severa e irregularidade R-R</div>
+        </div>
+      </button>
+    </div>
+
+    <!-- CONTAINER PRINCIPAL DO MONITOR -->
+    <div id="monitorContainer" class="bg-navy-900/95 rounded-3xl p-5 sm:p-8 border-2 border-slate-800 shadow-2xl transition-all duration-300">
+
+      <!-- BANNER DE ESTADO TEÓRICO -->
+      <div id="riskBanner" class="rounded-2xl p-4 sm:p-5 mb-8 bg-emerald-500/15 border border-emerald-500/40 flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition-colors duration-300">
+        <div class="flex items-start sm:items-center gap-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-emerald-500 text-navy-950 flex items-center justify-center shrink-0">
+            <i data-lucide="shield-check" id="riskIcon" class="w-7 h-7"></i>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[11px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-white/10 text-slate-200">Simulação Teórica</span>
+              <span id="riskBadge" class="text-xs font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500 text-navy-950">ESTADO ESTÁVEL</span>
+            </div>
+            <h2 id="riskTitle" class="text-lg sm:text-xl font-extrabold text-white mt-1">Sinais Vitais Estáveis no Smartwatch e Monitor</h2>
+            <p id="riskDescription" class="text-xs sm:text-sm text-slate-300 mt-0.5">Frequência cardíaca, pressão arterial, SpO₂ e frequência respiratória em faixa esperada.</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-4 shrink-0">
+          <div class="text-left sm:text-right">
+            <div class="text-[11px] text-slate-400 uppercase font-mono">Índice Simulado</div>
+            <div id="riskScoreText" class="text-2xl font-mono font-extrabold text-emerald-400">10%</div>
+          </div>
+          <button type="button" onclick="openSamuModal()" id="monitorEmergencyBtn" class="hidden items-center gap-2 bg-red-600 hover:bg-red-500 text-white font-bold px-4 py-3 rounded-xl text-xs sm:text-sm shadow-lg transition">
+            <i data-lucide="siren" class="w-4 h-4"></i>
+            SAMU 192
+          </button>
+        </div>
+      </div>
+
+      <!-- GRID: MOSTRADOR SMARTWATCH (4 COLUNAS) + ECG & CONTROLES (8 COLUNAS) -->
+      <div class="grid lg:grid-cols-12 gap-8 items-center">
+
+        <!-- 1) MOSTRADOR DE SMARTWATCH INTERATIVO -->
+        <div class="lg:col-span-4 flex flex-col items-center justify-center">
+          <div class="text-xs font-mono uppercase tracking-widest text-cyan-400 mb-3 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+            Mostrador Smartwatch (Sync)
+          </div>
+
+          <div class="w-32 h-8 watch-strap rounded-t-2xl border-x border-t border-slate-700/70"></div>
+
+          <div class="watch-bezel relative w-64 sm:w-72 rounded-[2.6rem] p-3.5 border border-slate-600/60">
+            <div class="absolute -right-2.5 top-14 w-2.5 h-10 bg-gradient-to-b from-slate-400 via-slate-600 to-slate-800 rounded-r-md border-y border-r border-slate-500"></div>
+            <div class="absolute -right-2 top-28 w-2 h-7 bg-slate-700 rounded-r-md border-y border-r border-slate-600"></div>
+
+            <div id="watchScreen" class="bg-black rounded-[2.1rem] p-4 border border-slate-800 relative overflow-hidden flex flex-col justify-between min-h-[305px]">
+              <div class="flex items-center justify-between text-[11px] font-mono text-slate-400">
+                <span id="watchClock" class="font-bold text-slate-200">--:--</span>
+                <span class="flex items-center gap-1 text-cyan-300">
+                  <span id="watchPpgDot" class="w-2 h-2 rounded-full bg-emerald-400 ppg-sensor-glow"></span>
+                  PPG ATIVO
+                </span>
+              </div>
+
+              <div id="watchAlertPill" class="mt-2 py-1 px-2.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-center text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+                ● ESTÁVEL / NORMAL
+              </div>
+
+              <div class="my-2 flex items-center justify-between bg-slate-900/95 rounded-2xl p-3 border border-slate-800">
+                <div>
+                  <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Pulso / BPM</div>
+                  <div class="flex items-baseline gap-1">
+                    <span id="watchBpm" class="text-3xl font-mono font-extrabold text-white">74</span>
+                    <span class="text-xs font-mono text-slate-400">BPM</span>
+                  </div>
+                </div>
+                <div class="w-11 h-11 rounded-full bg-slate-800 flex items-center justify-center">
+                  <i data-lucide="heart" id="watchHeartIcon" class="w-6 h-6 text-emerald-400 fill-current animate-heartbeat"></i>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2 text-center">
+                <div class="bg-slate-900/95 rounded-xl p-2 border border-slate-800">
+                  <div class="text-[9px] uppercase text-slate-400 font-semibold">Pressão Art.</div>
+                  <div id="watchBp" class="text-sm font-mono font-bold text-cyan-300 mt-0.5">120/80</div>
+                </div>
+                <div class="bg-slate-900/95 rounded-xl p-2 border border-slate-800">
+                  <div class="text-[9px] uppercase text-slate-400 font-semibold">Oxigênio SpO₂</div>
+                  <div id="watchSpo2" class="text-sm font-mono font-bold text-sky-300 mt-0.5">98%</div>
+                </div>
+              </div>
+
+              <div class="mt-2 pt-2 border-t border-slate-800/90 flex items-center justify-between text-[10px] font-mono text-slate-400">
+                <span>RESP: <strong id="watchResp" class="text-slate-200">16</strong> irpm</span>
+                <span class="text-cyan-400">ECG 1-LEAD</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="w-32 h-8 watch-strap rounded-b-2xl border-x border-b border-slate-700/70"></div>
+        </div>
+
+        <!-- 2 & 3: GRÁFICO DE ECG ANIMADO + SLIDERS MANUAIS -->
+        <div class="lg:col-span-8 space-y-5">
+
+          <!-- 3) GRÁFICO ECG ANIMADO EM CANVAS -->
+          <div class="bg-navy-950 rounded-2xl p-4 border border-slate-800 relative overflow-hidden">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-400 mb-2">
+              <span class="flex items-center gap-2">
+                <span id="ecgDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                ECG SIMULADO (CANVAS EM TEMPO REAL)
+              </span>
+              <span id="ecgStatusLabel" class="text-emerald-400 font-bold">RITMO SINUSAL REGULAR</span>
+            </div>
+            <div class="w-full h-28 sm:h-32 relative">
+              <canvas id="ecgCanvas" class="w-full h-full block"></canvas>
+            </div>
+          </div>
+
+          <!-- 2) SLIDERS MANUAIS DOS SINAIS VITAIS -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="bg-navy-950/90 border border-slate-800 rounded-2xl p-4">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Frequência Cardíaca</span>
+                <span id="statusBpm" class="text-[11px] font-semibold text-emerald-400">Normal (60–100)</span>
+              </div>
+              <div class="my-2 flex items-baseline gap-2">
+                <span id="valBpm" class="text-3xl font-mono font-extrabold text-white">74</span>
+                <span class="text-xs font-mono text-slate-400">BPM</span>
+              </div>
+              <label for="sliderBpm" class="flex justify-between text-[11px] text-slate-500 mb-1">
+                <span>Ajustar BPM</span>
+                <span>40 – 180</span>
+              </label>
+              <input type="range" id="sliderBpm" min="40" max="180" value="74" oninput="manualUpdate()" class="w-full">
+            </div>
+
+            <div class="bg-navy-950/90 border border-slate-800 rounded-2xl p-4">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Pressão Arterial</span>
+                <span id="statusBp" class="text-[11px] font-semibold text-emerald-400">Ótima (120/80)</span>
+              </div>
+              <div class="my-2 flex items-baseline gap-1">
+                <span id="valSys" class="text-3xl font-mono font-extrabold text-white">120</span>
+                <span class="text-xl font-mono text-slate-500">/</span>
+                <span id="valDia" class="text-2xl font-mono font-bold text-slate-200">80</span>
+                <span class="text-xs font-mono text-slate-400 ml-1">mmHg</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label for="sliderSys" class="block text-[10px] text-slate-500 mb-0.5">Sistólica (80–220)</label>
+                  <input type="range" id="sliderSys" min="80" max="220" value="120" oninput="manualUpdate()" class="w-full">
+                </div>
+                <div>
+                  <label for="sliderDia" class="block text-[10px] text-slate-500 mb-0.5">Diastólica (50–130)</label>
+                  <input type="range" id="sliderDia" min="50" max="130" value="80" oninput="manualUpdate()" class="w-full">
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-navy-950/90 border border-slate-800 rounded-2xl p-4">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Saturação (SpO₂)</span>
+                <span id="statusSpo2" class="text-[11px] font-semibold text-emerald-400">Normal (95–100%)</span>
+              </div>
+              <div class="my-2 flex items-baseline gap-1">
+                <span id="valSpo2" class="text-3xl font-mono font-extrabold text-white">98</span>
+                <span class="text-base font-mono text-slate-400">%</span>
+              </div>
+              <label for="sliderSpo2" class="flex justify-between text-[11px] text-slate-500 mb-1">
+                <span>Ajustar SpO₂</span>
+                <span>80% – 100%</span>
+              </label>
+              <input type="range" id="sliderSpo2" min="80" max="100" value="98" oninput="manualUpdate()" class="w-full">
+            </div>
+
+            <div class="bg-navy-950/90 border border-slate-800 rounded-2xl p-4">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Frequência Respiratória</span>
+                <span id="statusResp" class="text-[11px] font-semibold text-emerald-400">Eupneico (12–20)</span>
+              </div>
+              <div class="my-2 flex items-baseline gap-2">
+                <span id="valResp" class="text-3xl font-mono font-extrabold text-white">16</span>
+                <span class="text-xs font-mono text-slate-400">irpm</span>
+              </div>
+              <label for="sliderResp" class="flex justify-between text-[11px] text-slate-500 mb-1">
+                <span>Ajustar Respiração</span>
+                <span>8 – 36</span>
+              </label>
+              <input type="range" id="sliderResp" min="8" max="36" value="16" oninput="manualUpdate()" class="w-full">
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. CENTRAL SIMULADA DE EMISSÃO DE ALERTAS (FAMILIAR MAIS PRÓXIMO & PLANO DE SAÚDE) -->
+  <section id="central-alertas" class="py-12 sm:py-16 px-4 bg-navy-900/65 border-y border-slate-800">
+    <div class="max-w-7xl mx-auto">
+      <div class="max-w-3xl mb-8">
+        <span class="text-cyan-400 font-bold text-xs uppercase tracking-wider">Notificação Simulada de Emergência</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">
+          Central Simulada de Alertas: Familiar Mais Próximo & Plano de Saúde
+        </h2>
+        <p class="text-slate-300 text-sm sm:text-base mt-1.5">
+          Simule o disparo de um alerta de telemetria para o contato familiar configurado e/ou para o plano de saúde com registro detalhado no log em tempo real. <em>(Apenas simulação educativa — não envia SMS, ligação ou notificação real.)</em>
+        </p>
+      </div>
+
+      <div class="grid lg:grid-cols-12 gap-6 items-start">
+        <!-- Formulários de Configuração -->
+        <div class="lg:col-span-7 space-y-5">
+          <div class="grid sm:grid-cols-2 gap-5">
+            <!-- Familiar Mais Próximo -->
+            <div class="bg-navy-950 border border-slate-800 rounded-2xl p-5 space-y-3.5">
+              <div class="flex items-center gap-2.5 border-b border-slate-800 pb-3">
+                <div class="w-9 h-9 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center">
+                  <i data-lucide="users" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 class="font-bold text-white text-sm">Familiar Mais Próximo</h3>
+                  <p class="text-[11px] text-slate-400">Contato de emergência simulado</p>
+                </div>
+              </div>
+
+              <div>
+                <label for="famNome" class="block text-xs font-semibold text-slate-300 mb-1">Nome Completo</label>
+                <input type="text" id="famNome" value="Mariana Souza" class="w-full px-3 py-2 rounded-xl bg-navy-900 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-500">
+              </div>
+
+              <div>
+                <label for="famParentesco" class="block text-xs font-semibold text-slate-300 mb-1">Parentesco</label>
+                <input type="text" id="famParentesco" value="Filha" class="w-full px-3 py-2 rounded-xl bg-navy-900 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-500">
+              </div>
+
+              <div>
+                <label for="famTelefone" class="block text-xs font-semibold text-slate-300 mb-1">Telefone / WhatsApp</label>
+                <input type="text" id="famTelefone" value="(71) 99812-3456" class="w-full px-3 py-2 rounded-xl bg-navy-900 border border-slate-700 text-sm font-mono text-white focus:outline-none focus:ring-2 focus:ring-cyan-500">
+              </div>
+            </div>
+
+            <!-- Plano de Saúde -->
+            <div class="bg-navy-950 border border-slate-800 rounded-2xl p-5 space-y-3.5">
+              <div class="flex items-center gap-2.5 border-b border-slate-800 pb-3">
+                <div class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+                  <i data-lucide="shield-plus" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 class="font-bold text-white text-sm">Plano de Saúde</h3>
+                  <p class="text-[11px] text-slate-400">Central médica / teleassistência simulada</p>
+                </div>
+              </div>
+
+              <div>
+                <label for="planoOperadora" class="block text-xs font-semibold text-slate-300 mb-1">Operadora</label>
+                <input type="text" id="planoOperadora" value="Saúde Integral Vida+" class="w-full px-3 py-2 rounded-xl bg-navy-900 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-500">
+              </div>
+
+              <div>
+                <label for="planoCarteirinha" class="block text-xs font-semibold text-slate-300 mb-1">Nº da Carteirinha</label>
+                <input type="text" id="planoCarteirinha" value="0048.9921.7740-01" class="w-full px-3 py-2 rounded-xl bg-navy-900 border border-slate-700 text-sm font-mono text-white focus:outline-none focus:ring-2 focus:ring-cyan-500">
+              </div>
+
+              <div>
+                <label for="planoCanal" class="block text-xs font-semibold text-slate-300 mb-1">Canal de Atendimento Simulado</label>
+                <select id="planoCanal" class="w-full px-3 py-2 rounded-xl bg-navy-900 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                  <option value="Central de Telemonitoramento 24h">Central de Telemonitoramento 24h</option>
+                  <option value="Triagem Médica Digital Simulada">Triagem Médica Digital Simulada</option>
+                  <option value="Remoção e Orientação (Simulado)">Remoção e Orientação (Simulado)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Botões de Emissão de Alerta -->
+          <div class="bg-navy-950 border border-slate-800 rounded-2xl p-5">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
+              Emitir Alerta Simulado com Sinais Vitais Atuais
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <button type="button" onclick="dispatchAlert('familiar')" class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-navy-950 font-bold text-xs sm:text-sm transition">
+                <i data-lucide="user-check" class="w-4 h-4"></i>
+                Alertar Familiar
+              </button>
+
+              <button type="button" onclick="dispatchAlert('plano')" class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-navy-950 font-bold text-xs sm:text-sm transition">
+                <i data-lucide="hospital" class="w-4 h-4"></i>
+                Alertar Plano de Saúde
+              </button>
+
+              <button type="button" onclick="dispatchAlert('ambos')" class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs sm:text-sm shadow-lg shadow-red-600/20 transition">
+                <i data-lucide="bell-ring" class="w-4 h-4"></i>
+                Alertar Ambos
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Log de Alertas em Tempo Real -->
+        <div class="lg:col-span-5 bg-navy-950 border border-slate-800 rounded-2xl p-5">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+            <div class="flex items-center gap-2">
+              <i data-lucide="list-checks" class="w-5 h-5 text-cyan-400"></i>
+              <h3 class="font-bold text-white text-sm">Log de Alertas Simulados</h3>
+            </div>
+            <button type="button" onclick="clearAlertLog()" class="text-xs text-slate-400 hover:text-red-400 font-semibold transition">
+              Limpar log
+            </button>
+          </div>
+
+          <div id="alertLogContainer" class="space-y-3 max-h-[380px] overflow-y-auto pr-1">
+            <div class="p-3.5 rounded-xl bg-navy-900/90 border border-slate-800 text-xs text-slate-400">
+              Nenhum alerta emitido ainda. Ajuste um cenário ou clique em um dos botões de emissão para registrar uma simulação.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. SEÇÃO EDUCATIVA: SINAIS VITAIS, INFARTO E MÉTODO S.A.M.U. (AVC) -->
+  <section id="sinais-vitais" class="py-12 sm:py-16 px-4 max-w-7xl mx-auto">
+    <div class="max-w-3xl mb-10">
+      <span class="text-cyan-400 font-bold text-xs uppercase tracking-wider">Educação em Saúde</span>
+      <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">
+        Valores de Referência, Infarto e Método S.A.M.U. para AVC
+      </h2>
+      <p class="text-slate-400 text-sm sm:text-base mt-2">
+        Parâmetros de referência em repouso para adultos, sinais de alerta cardiovascular e reconhecimento rápido de AVC.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-12">
+      <div class="bg-navy-900 border border-slate-800 rounded-2xl p-5">
+        <div class="text-xs font-bold uppercase text-cyan-400">Frequência Cardíaca</div>
+        <div class="text-2xl font-mono font-extrabold text-white my-2">60 – 100 bpm</div>
+        <p class="text-xs sm:text-sm text-slate-400">
+          Acima de 100 bpm indica <strong>taquicardia</strong>; abaixo de 60 bpm, <strong>bradicardia</strong>.
+        </p>
+      </div>
+
+      <div class="bg-navy-900 border border-slate-800 rounded-2xl p-5">
+        <div class="text-xs font-bold uppercase text-emerald-400">Pressão Arterial</div>
+        <div class="text-2xl font-mono font-extrabold text-white my-2">120/80 mmHg</div>
+        <p class="text-xs sm:text-sm text-slate-400">
+          Valores ≥ 140/90 mmHg indicam hipertensão; ≥ 180/120 mmHg configuram <strong>crise hipertensiva</strong>.
+        </p>
+      </div>
+
+      <div class="bg-navy-900 border border-slate-800 rounded-2xl p-5">
+        <div class="text-xs font-bold uppercase text-sky-400">Saturação (SpO₂)</div>
+        <div class="text-2xl font-mono font-extrabold text-white my-2">95% – 100%</div>
+        <p class="text-xs sm:text-sm text-slate-400">
+          Abaixo de 95% merece atenção; ≤ 91% sinaliza <strong>hipóxia</strong> relevante.
+        </p>
+      </div>
+
+      <div class="bg-navy-900 border border-slate-800 rounded-2xl p-5">
+        <div class="text-xs font-bold uppercase text-indigo-400">Freq. Respiratória</div>
+        <div class="text-2xl font-mono font-extrabold text-white my-2">12 – 20 irpm</div>
+        <p class="text-xs sm:text-sm text-slate-400">
+          Frequência elevada (&gt; 20–24 irpm) pode acompanhar falta de ar, dor ou estresse agudo.
+        </p>
+      </div>
+    </div>
+
+    <!-- INFARTO -->
+    <div id="infarto" class="bg-navy-900 border border-slate-800 rounded-3xl overflow-hidden mb-10 shadow-xl">
+      <div class="bg-gradient-to-r from-red-700 to-rose-700 p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span class="inline-block px-3 py-1 rounded-full bg-black/25 text-xs font-bold uppercase tracking-wider text-white mb-2">Emergência Cardiovascular</span>
+          <h3 class="text-2xl sm:text-3xl font-extrabold text-white">Infarto Agudo do Miocárdio</h3>
+          <p class="text-red-100 text-sm sm:text-base mt-1">Redução ou interrupção súbita do fluxo sanguíneo para o músculo cardíaco.</p>
+        </div>
+        <i data-lucide="heart-crack" class="w-12 h-12 text-white/90 shrink-0"></i>
+      </div>
+
+      <div class="p-6 sm:p-8 grid lg:grid-cols-3 gap-6">
+        <div>
+          <h4 class="font-bold text-white text-base mb-3">Sintomas de Alerta</h4>
+          <ul class="space-y-2 text-sm text-slate-300">
+            <li>• <strong>Dor ou aperto no peito:</strong> Sensação de peso, pressão ou queimação central que pode irradiar para braço esquerdo, costas, pescoço, mandíbula ou epigástrio.</li>
+            <li>• <strong>Falta de ar e suor frio:</strong> Sudorese fria, palidez, tontura ou mal-estar súbito.</li>
+            <li>• <strong>Apresentações atípicas:</strong> Mulheres, idosos e pessoas com diabetes podem ter sintomas digestivos ou fadiga intensa.</li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="font-bold text-white text-base mb-3">Principais Fatores de Risco</h4>
+          <ul class="space-y-2 text-sm text-slate-300">
+            <li>• Hipertensão arterial sistêmica e dislipidemia (colesterol elevado).</li>
+            <li>• Diabetes mellitus, tabagismo e obesidade.</li>
+            <li>• Sedentarismo, estresse crônico e histórico familiar precoce.</li>
+          </ul>
+        </div>
+
+        <div class="bg-navy-950 border border-slate-800 rounded-2xl p-5">
+          <h4 class="font-bold text-emerald-400 text-base mb-2">O Que Fazer</h4>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Acione o <strong>SAMU 192</strong> imediatamente, mantenha a pessoa em repouso confortável e evite deslocamentos dirigindo por conta própria.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- AVC - MÉTODO S.A.M.U. -->
+    <div id="avc" class="bg-navy-900 border border-slate-800 rounded-3xl overflow-hidden shadow-xl">
+      <div class="bg-gradient-to-r from-indigo-900 to-cyan-900 p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span class="inline-block px-3 py-1 rounded-full bg-cyan-400/20 text-xs font-bold uppercase tracking-wider text-cyan-300 mb-2">Emergência Neurológica</span>
+          <h3 class="text-2xl sm:text-3xl font-extrabold text-white">AVC — Método S.A.M.U.</h3>
+          <p class="text-slate-200 text-sm sm:text-base mt-1">Identificação rápida de sinais neurológicos súbitos: Sorriso, Abraço, Música e Urgente.</p>
+        </div>
+        <i data-lucide="brain" class="w-12 h-12 text-cyan-300 shrink-0"></i>
+      </div>
+
+      <div class="p-6 sm:p-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-navy-950 border border-slate-800 rounded-2xl p-5">
+          <div class="w-11 h-11 rounded-xl bg-cyan-500 text-navy-950 font-black text-xl flex items-center justify-center mb-3">S</div>
+          <h4 class="font-bold text-white text-lg">Sorriso</h4>
+          <p class="text-sm text-slate-400 mt-1">Observe se há assimetria facial ou desvio de um lado da boca ao sorrir.</p>
+        </div>
+
+        <div class="bg-navy-950 border border-slate-800 rounded-2xl p-5">
+          <div class="w-11 h-11 rounded-xl bg-cyan-500 text-navy-950 font-black text-xl flex items-center justify-center mb-3">A</div>
+          <h4 class="font-bold text-white text-lg">Abraço</h4>
+          <p class="text-sm text-slate-400 mt-1">Verifique se há perda de força, dormência ou queda de um dos braços ao erguê-los.</p>
+        </div>
+
+        <div class="bg-navy-950 border border-slate-800 rounded-2xl p-5">
+          <div class="w-11 h-11 rounded-xl bg-cyan-500 text-navy-950 font-black text-xl flex items-center justify-center mb-3">M</div>
+          <h4 class="font-bold text-white text-lg">Música</h4>
+          <p class="text-sm text-slate-400 mt-1">Peça para repetir uma frase simples e note se a fala está arrastada ou confusa.</p>
+        </div>
+
+        <div class="bg-red-950/40 border border-red-500/40 rounded-2xl p-5">
+          <div class="w-11 h-11 rounded-xl bg-red-600 text-white font-black text-xl flex items-center justify-center mb-3">U</div>
+          <h4 class="font-bold text-red-300 text-lg">Urgente</h4>
+          <p class="text-sm text-red-200/90 mt-1">Registre a hora em que os sinais começaram e ligue <strong>192</strong> sem demora.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. REFERÊNCIAS DE RELÓGIOS SMARTWATCH E SENSORES -->
+  <section id="smartwatches" class="py-12 sm:py-16 px-4 bg-navy-900/60 border-y border-slate-800">
+    <div class="max-w-7xl mx-auto">
+      <div class="max-w-3xl mb-8">
+        <span class="text-cyan-400 font-bold text-xs uppercase tracking-wider">Referências Wearable</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">
+          Sensores em Smartwatches e Referências de Mercado
+        </h2>
+        <p class="text-slate-300 text-sm sm:text-base mt-2">
+          Entenda como os sensores de pulso operam e quais são suas limitações clínicas reais.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <div class="bg-navy-950 border border-slate-800 rounded-2xl p-5">
+          <h3 class="font-bold text-cyan-400 text-base mb-1.5">PPG Óptico</h3>
+          <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+            Usa luz LED e fotodiodos para estimar frequência de pulso, variabilidade (HRV) e saturação periférica de oxigênio (SpO₂).
+          </p>
+        </div>
+
+        <div class="bg-navy-950 border border-slate-800 rounded-2xl p-5">
+          <h3 class="font-bold text-cyan-400 text-base mb-1.5">ECG de 1 Derivação</h3>
+          <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+            Capta atividade elétrica simples entre o fundo do relógio e o dedo oposto, útil para rastrear ritmo irregular como fibrilação atrial.
+          </p>
+        </div>
+
+        <div class="bg-navy-950 border border-slate-800 rounded-2xl p-5">
+          <h3 class="font-bold text-cyan-400 text-base mb-1.5">Acelerômetro / Giroscópio</h3>
+          <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+            Detecta movimento, quedas bruscas ou ausência prolongada de resposta para acionar alertas configurados.
+          </p>
+        </div>
+
+        <div class="bg-navy-950 border border-slate-800 rounded-2xl p-5">
+          <h3 class="font-bold text-cyan-400 text-base mb-1.5">Manguito Inflável</h3>
+          <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+            Presente em modelos específicos com micro-bolsa na pulseira para aferição oscilométrica direta da pressão arterial.
+          </p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div class="bg-navy-950 border border-slate-800 rounded-2xl p-5">
+          <div class="font-bold text-white text-base">Apple Watch (Series / Ultra)</div>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1.5 leading-relaxed">
+            ECG de 1 derivação, notificações de ritmo irregular, SpO₂, detecção de queda e recurso de chamada de emergência.
+          </p>
+        </div>
+
+        <div class="bg-navy-950 border border-slate-800 rounded-2xl p-5">
+          <div class="font-bold text-white text-base">Samsung Galaxy Watch</div>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1.5 leading-relaxed">
+            Sensor BioActive com ECG, notificações de ritmo cardíaco irregular e estimativa de pressão arterial (requer calibração periódica com aparelho de braço).
+          </p>
+        </div>
+
+        <div class="bg-navy-950 border border-slate-800 rounded-2xl p-5">
+          <div class="font-bold text-white text-base">Huawei Watch D / D2</div>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1.5 leading-relaxed">
+            Referência em medição de pressão arterial no pulso com micro-manguito inflável na pulseira e leitura de ECG.
+          </p>
+        </div>
+
+        <div class="bg-navy-950 border border-slate-800 rounded-2xl p-5">
+          <div class="font-bold text-white text-base">Garmin (Venu / Fenix)</div>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1.5 leading-relaxed">
+            Monitoramento contínuo de frequência cardíaca, HRV, Pulse Ox e app de ECG em modelos compatíveis.
+          </p>
+        </div>
+
+        <div class="bg-navy-950 border border-slate-800 rounded-2xl p-5">
+          <div class="font-bold text-white text-base">Google Pixel Watch (Fitbit)</div>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1.5 leading-relaxed">
+            ECG para detecção de sinais de fibrilação atrial, alertas de ritmo irregular e recursos de segurança pessoal.
+          </p>
+        </div>
+
+
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. BLOCO DE COMPARTILHAMENTO: LINK ATUAL + COPIAR + QR CODE + BAIXAR PNG -->
+  <section id="compartilhar" class="py-12 sm:py-16 px-4 bg-navy-900 border-t border-slate-800">
+    <div class="max-w-5xl mx-auto bg-navy-950 rounded-3xl border border-slate-800 p-6 sm:p-10 shadow-2xl">
+      <div class="grid md:grid-cols-12 gap-8 items-center">
+        <div class="md:col-span-7 space-y-4">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-bold">
+            <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+            Compartilhar Simulador
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-white">
+            Link Atual & QR Code
+          </h2>
+          <p class="text-slate-400 text-sm sm:text-base leading-relaxed">
+            Copie o endereço da página atual ou escaneie o QR Code gerado automaticamente para abrir no celular. Você também pode baixar a imagem em PNG.
+          </p>
+
+          <div class="pt-1">
+            <label for="pageUrlInput" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+              Endereço de Link Atual
+            </label>
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <input
+                type="text"
+                id="pageUrlInput"
+                readonly
+                value=""
+                class="flex-1 px-4 py-3 bg-navy-900 border border-slate-700 rounded-xl text-xs sm:text-sm font-mono text-slate-200 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+              />
+              <button
+                type="button"
+                id="copyLinkBtn"
+                onclick="copyPageLink()"
+                class="inline-flex items-center justify-center gap-2 bg-cyan-500 hover:bg-cyan-400 text-navy-950 font-bold px-5 py-3 rounded-xl text-sm transition shrink-0"
+              >
+                <i data-lucide="copy" class="w-4 h-4"></i>
+                <span id="copyBtnText">Copiar Link</span>
+              </button>
+            </div>
+            <p id="copyFeedback" class="text-xs font-semibold text-emerald-400 mt-2 hidden">
+              Link copiado para a área de transferência!
+            </p>
+          </div>
+        </div>
+
+        <div class="md:col-span-5 flex flex-col items-center justify-center">
+          <div class="bg-navy-900 p-5 rounded-3xl border border-slate-700 flex flex-col items-center">
+            <div id="qrcode" class="bg-white p-3.5 rounded-2xl flex items-center justify-center min-w-[184px] min-h-[184px]"></div>
+            <span class="mt-3 text-xs font-bold text-white">QR Code Gerado Automaticamente</span>
+            <button type="button" onclick="downloadQrCode()" class="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-cyan-300 border border-slate-700 transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              Baixar QR Code (PNG)
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RODAPÉ -->
+  <footer class="bg-navy-950 text-slate-400 py-8 px-4 text-xs border-t border-slate-800/80">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-2 text-white font-bold">
+        <i data-lucide="watch" class="w-4 h-4 text-cyan-400"></i>
+        <span>CardioNeuro Watch & Sim</span>
+      </div>
+      <p class="text-center md:text-right max-w-2xl">
+        Simulador educativo e fictício. Não realiza diagnóstico nem substitui atendimento médico. Em emergência real, ligue <strong>SAMU 192</strong>.
+      </p>
+    </div>
+  </footer>
+
+  <!-- MODAL SAMU 192 -->
+  <div id="samuModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="bg-navy-900 rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-700">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-red-500/20 text-red-400 flex items-center justify-center">
+            <i data-lucide="siren" class="w-7 h-7"></i>
+          </div>
+          <div>
+            <h3 class="text-xl font-extrabold text-white">Emergência Médica</h3>
+            <p class="text-xs font-bold text-red-400 uppercase tracking-wider">Atendimento Imediato</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeSamuModal()" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <p class="text-sm text-slate-300 leading-relaxed mb-4">
+        Se houver suspeita real de <strong>Infarto</strong> ou <strong>AVC</strong>, procure atendimento de urgência imediatamente ou ligue para o serviço de emergência:
+      </p>
+
+      <div class="bg-red-950/50 border border-red-500/40 rounded-2xl p-4 mb-5 text-center">
+        <div class="text-xs font-bold text-red-300 uppercase">Emergência Médica</div>
+        <a href="tel:192" class="inline-flex items-center justify-center gap-2 text-3xl font-extrabold text-red-400 mt-1 hover:underline">
+          <i data-lucide="phone" class="w-7 h-7"></i>
+          192 (SAMU)
+        </a>
+      </div>
+
+      <button type="button" onclick="closeSamuModal()" class="w-full py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-navy-950 font-bold text-sm transition">
+        Fechar
+      </button>
+    </div>
+  </div>
+
+  <script>
+    lucide.createIcons();
+
+    const state = {
+      bpm: 74,
+      sys: 120,
+      dia: 80,
+      spo2: 98,
+      resp: 16,
+      scenario: 'normal',
+      scenarioLabel: 'Estável',
+      autoSim: false,
+      soundEnabled: false,
+      isCritical: false
+    };
+
+    let autoSimInterval = null;
+    let audioCtx = null;
+    let lastBeepTime = 0;
+
+    function updateWatchClock() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const el = document.getElementById('watchClock');
+      if (el) el.textContent = `hh:{mm}`;
+    }
+    setInterval(updateWatchClock, 10000);
+    updateWatchClock();
+
+    // Link atual + QR Code + Download PNG
+    function initShareAndQRCode() {
+      const urlInput = document.getElementById('pageUrlInput');
+      const qrContainer = document.getElementById('qrcode');
+
+      let currentUrl = window.location.href;
+      if (!currentUrl || currentUrl.startsWith('about:') || currentUrl.startsWith('blob:')) {
+        currentUrl = 'https://cardioneuro-watch-sim.exemplo.edu.br';
+      }
+
+      urlInput.value = currentUrl;
+      qrContainer.innerHTML = '';
+
+      try {
+        new QRCode(qrContainer, {
+          text: currentUrl,
+          width: 164,
+          height: 164,
+          colorDark: '#050C17',
+          colorLight: '#FFFFFF',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      } catch (e) {
+        const fallbackCanvas = document.createElement('canvas');
+        fallbackCanvas.width = 164;
+        fallbackCanvas.height = 164;
+        const ctx = fallbackCanvas.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, 164, 164);
+        ctx.fillStyle = '#050C17';
+        ctx.font = 'bold 12px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('QR CODE', 82, 78);
+        ctx.font = '10px sans-serif';
+        ctx.fillText('Use Copiar Link', 82, 98);
+        qrContainer.appendChild(fallbackCanvas);
+      }
+    }
+
+    function copyPageLink() {
+      const urlInput = document.getElementById('pageUrlInput');
+      const feedback = document.getElementById('copyFeedback');
+      const btnText = document.getElementById('copyBtnText');
+
+      urlInput.select();
+      urlInput.setSelectionRange(0, 99999);
+
+      try {
+        document.execCommand('copy');
+        feedback.classList.remove('hidden');
+        btnText.textContent = 'Copiado!';
+        setTimeout(() => {
+          feedback.classList.add('hidden');
+          btnText.textContent = 'Copiar Link';
+        }, 2800);
+      } catch (e) {
+        console.error('Erro ao copiar link:', e);
+      }
+    }
+
+    function downloadQrCode() {
+      const qrContainer = document.getElementById('qrcode');
+      const img = qrContainer.querySelector('img');
+      const canvas = qrContainer.querySelector('canvas');
+      const link = document.createElement('a');
+      link.download = 'CardioNeuro-Watch-Sim-QRCode.png';
+
+      if (img && img.src) {
+        link.href = img.src;
+        link.click();
+      } else if (canvas) {
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      }
+    }
+
+    // Alerta sonoro opcional
+    function playAlertBeep(isEmergency) {
+      if (!state.soundEnabled) return;
+      const now = Date.now();
+      if (now - lastBeepTime < 1400) return;
+      lastBeepTime = now;
+
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = isEmergency ? 'sawtooth' : 'sine';
+        osc.frequency.setValueAtTime(isEmergency ? 880 : 620, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.24);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.24);
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      const icon = document.getElementById('iconSound');
+      const text = document.getElementById('textSound');
+
+      if (state.soundEnabled) {
+        icon.setAttribute('data-lucide', 'volume-2');
+        icon.className = 'w-4 h-4 text-cyan-400';
+        text.textContent = 'Som de Alerta: Ativo';
+        playAlertBeep(state.isCritical);
+      } else {
+        icon.setAttribute('data-lucide', 'volume-x');
+        icon.className = 'w-4 h-4 text-slate-400';
+        text.textContent = 'Som de Alerta: Mudo';
+      }
+      lucide.createIcons();
+    }
+
+    // Cenários
+    function applyPreset(type) {
+      state.scenario = type;
+
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.classList.remove('border-emerald-500', 'bg-emerald-950/40', 'border-red-500', 'bg-red-950/40', 'border-amber-500', 'bg-amber-950/40');
+        btn.classList.add('border-slate-800', 'bg-navy-900/80');
+      });
+
+      const activeBtn = document.getElementById(`preset-${type}`);
+      if (type === 'normal') {
+        state.bpm = 74; state.sys = 120; state.dia = 80; state.spo2 = 98; state.resp = 16;
+        state.scenarioLabel = 'Estável';
+        activeBtn.classList.replace('border-slate-800', 'border-emerald-500');
+        activeBtn.classList.replace('bg-navy-900/80', 'bg-emerald-950/40');
+      } else if (type === 'infarto') {
+        state.bpm = 138; state.sys = 156; state.dia = 96; state.spo2 = 90; state.resp = 26;
+        state.scenarioLabel = 'Alerta Cardíaco / Infarto';
+        activeBtn.classList.replace('border-slate-800', 'border-red-500');
+        activeBtn.classList.replace('bg-navy-900/80', 'bg-red-950/40');
+      } else if (type === 'avc') {
+        state.bpm = 104; state.sys = 198; state.dia = 118; state.spo2 = 94; state.resp = 22;
+        state.scenarioLabel = 'Alerta Neurológico / AVC';
+        activeBtn.classList.replace('border-slate-800', 'border-amber-500');
+        activeBtn.classList.replace('bg-navy-900/80', 'bg-amber-950/40');
+      }
+
+      syncSliders();
+      evaluateVitals();
+    }
+
+    function syncSliders() {
+      document.getElementById('sliderBpm').value = state.bpm;
+      document.getElementById('sliderSys').value = state.sys;
+      document.getElementById('sliderDia').value = state.dia;
+      document.getElementById('sliderSpo2').value = state.spo2;
+      document.getElementById('sliderResp').value = state.resp;
+    }
+
+    function manualUpdate() {
+      state.scenario = 'custom';
+      state.scenarioLabel = 'Ajuste Manual';
+      state.bpm = parseInt(document.getElementById('sliderBpm').value, 10);
+      state.sys = parseInt(document.getElementById('sliderSys').value, 10);
+      state.dia = parseInt(document.getElementById('sliderDia').value, 10);
+      state.spo2 = parseInt(document.getElementById('sliderSpo2').value, 10);
+      state.resp = parseInt(document.getElementById('sliderResp').value, 10);
+      evaluateVitals();
+    }
+
+    function toggleAutoSimulation() {
+      state.autoSim = !state.autoSim;
+      const icon = document.getElementById('iconAutoSim');
+      const text = document.getElementById('textAutoSim');
+
+      if (state.autoSim) {
+        icon.setAttribute('data-lucide', 'pause');
+        text.textContent = 'Oscilação ao Vivo: ON';
+        autoSimInterval = setInterval(() => {
+          const jitter = (r) => Math.floor(Math.random() * (r * 2 + 1)) - r;
+          state.bpm = Math.min(180, Math.max(40, state.bpm + jitter(2)));
+          state.sys = Math.min(220, Math.max(80, state.sys + jitter(2)));
+          state.dia = Math.min(130, Math.max(50, state.dia + jitter(1)));
+          state.spo2 = Math.min(100, Math.max(80, state.spo2 + (Math.random() > 0.7 ? jitter(1) : 0)));
+          state.resp = Math.min(36, Math.max(8, state.resp + (Math.random() > 0.7 ? jitter(1) : 0)));
+          syncSliders();
+          evaluateVitals();
+        }, 1200);
+      } else {
+        icon.setAttribute('data-lucide', 'play');
+        text.textContent = 'Oscilação ao Vivo: OFF';
+        clearInterval(autoSimInterval);
+      }
+      lucide.createIcons();
+    }
+
+    function evaluateVitals() {
+      document.getElementById('valBpm').textContent = state.bpm;
+      document.getElementById('valSys').textContent = state.sys;
+      document.getElementById('valDia').textContent = state.dia;
+      document.getElementById('valSpo2').textContent = state.spo2;
+      document.getElementById('valResp').textContent = state.resp;
+
+      document.getElementById('watchBpm').textContent = state.bpm;
+      document.getElementById('watchBp').textContent = `state.sys/{state.dia}`;
+      document.getElementById('watchSpo2').textContent = `${state.spo2}%`;
+      document.getElementById('watchResp').textContent = state.resp;
+
+      const beatDuration = Math.max(0.32, 60 / state.bpm).toFixed(2) + 's';
+      document.getElementById('watchHeartIcon').style.setProperty('--beat-duration', beatDuration);
+      document.getElementById('watchPpgDot').style.setProperty('--beat-duration', beatDuration);
+
+      const statusBpm = document.getElementById('statusBpm');
+      if (state.bpm > 100) {
+        statusBpm.textContent = 'Taquicardia (>100)';
+        statusBpm.className = 'text-[11px] font-semibold text-red-400';
+      } else if (state.bpm < 60) {
+        statusBpm.textContent = 'Bradicardia (<60)';
+        statusBpm.className = 'text-[11px] font-semibold text-amber-400';
+      } else {
+        statusBpm.textContent = 'Normal (60–100)';
+        statusBpm.className = 'text-[11px] font-semibold text-emerald-400';
+      }
+
+      const statusBp = document.getElementById('statusBp');
+      if (state.sys >= 180 || state.dia >= 120) {
+        statusBp.textContent = 'Crise Hipertensiva';
+        statusBp.className = 'text-[11px] font-semibold text-red-400';
+      } else if (state.sys >= 140 || state.dia >= 90) {
+        statusBp.textContent = 'Elevada (≥140/90)';
+        statusBp.className = 'text-[11px] font-semibold text-amber-400';
+      } else {
+        statusBp.textContent = 'Ótima (120/80)';
+        statusBp.className = 'text-[11px] font-semibold text-emerald-400';
+      }
+
+      const statusSpo2 = document.getElementById('statusSpo2');
+      if (state.spo2 <= 91) {
+        statusSpo2.textContent = 'Hipóxia (≤91%)';
+        statusSpo2.className = 'text-[11px] font-semibold text-red-400';
+      } else if (state.spo2 <= 94) {
+        statusSpo2.textContent = 'Atenção (92–94%)';
+        statusSpo2.className = 'text-[11px] font-semibold text-amber-400';
+      } else {
+        statusSpo2.textContent = 'Normal (95–100%)';
+        statusSpo2.className = 'text-[11px] font-semibold text-emerald-400';
+      }
+
+      const statusResp = document.getElementById('statusResp');
+      if (state.resp > 20) {
+        statusResp.textContent = 'Elevada (>20 irpm)';
+        statusResp.className = 'text-[11px] font-semibold text-amber-400';
+      } else if (state.resp < 12) {
+        statusResp.textContent = 'Baixa (<12 irpm)';
+        statusResp.className = 'text-[11px] font-semibold text-amber-400';
+      } else {
+        statusResp.textContent = 'Eupneico (12–20)';
+        statusResp.className = 'text-[11px] font-semibold text-emerald-400';
+      }
+
+      const monitor = document.getElementById('monitorContainer');
+      const banner = document.getElementById('riskBanner');
+      const badge = document.getElementById('riskBadge');
+      const title = document.getElementById('riskTitle');
+      const desc = document.getElementById('riskDescription');
+      const scoreText = document.getElementById('riskScoreText');
+      const emergencyBtn = document.getElementById('monitorEmergencyBtn');
+      const ecgStatus = document.getElementById('ecgStatusLabel');
+      const ecgDot = document.getElementById('ecgDot');
+      const watchScreen = document.getElementById('watchScreen');
+      const watchAlertPill = document.getElementById('watchAlertPill');
+      const watchHeartIcon = document.getElementById('watchHeartIcon');
+
+      const isStrokePattern = state.scenario === 'avc' || (state.sys >= 180 || state.dia >= 115);
+      const isHeartAttackPattern = state.scenario === 'infarto' || ((state.bpm >= 125 && state.spo2 <= 92) || (state.bpm >= 135 && state.resp >= 24));
+      const isModerateAlert = (state.bpm > 100 || state.bpm < 60 || state.sys >= 140 || state.dia >= 90 || state.spo2 < 95 || state.resp > 20 || state.resp < 12);
+
+      if (isStrokePattern) {
+        state.isCritical = true;
+        monitor.className = 'bg-navy-900/95 rounded-3xl p-5 sm:p-8 border-2 border-red-500 alert-pulse shadow-2xl transition-all duration-300';
+        banner.className = 'rounded-2xl p-4 sm:p-5 mb-8 bg-red-600/25 border border-red-500 flex flex-col lg:flex-row lg:items-center justify-between gap-4';
+        badge.className = 'text-xs font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-red-600 text-white';
+        badge.textContent = 'ALERTA: RISCO DE AVC (SIMULADO)';
+        title.textContent = 'Padrão Hipertensivo Severo e Irregularidade de Ritmo';
+        desc.textContent = 'Simulação de crise pressórica elevada. Aplique o método S.A.M.U. e, em emergência real, ligue 192.';
+        scoreText.textContent = '94%';
+        scoreText.className = 'text-2xl font-mono font-extrabold text-red-400';
+        emergencyBtn.classList.remove('hidden');
+        emergencyBtn.classList.add('inline-flex');
+        ecgStatus.textContent = 'IRREGULARIDADE R-R (CENÁRIO AVC)';
+        ecgStatus.className = 'text-red-400 font-bold';
+        ecgDot.className = 'w-2.5 h-2.5 rounded-full bg-red-500 animate-ping';
+
+        watchScreen.className = 'bg-black rounded-[2.1rem] p-4 border-2 border-red-500 relative overflow-hidden flex flex-col justify-between min-h-[305px]';
+        watchAlertPill.className = 'mt-2 py-1 px-2.5 rounded-full bg-red-600 text-white text-center text-[10px] font-extrabold uppercase tracking-wider animate-pulse';
+        watchAlertPill.textContent = '⚠ ALERTA AVC / PA ALTA';
+        watchHeartIcon.className = 'w-6 h-6 text-red-500 fill-current animate-heartbeat';
+        playAlertBeep(true);
+
+      } else if (isHeartAttackPattern) {
+        state.isCritical = true;
+        monitor.className = 'bg-navy-900/95 rounded-3xl p-5 sm:p-8 border-2 border-red-500 alert-pulse shadow-2xl transition-all duration-300';
+        banner.className = 'rounded-2xl p-4 sm:p-5 mb-8 bg-red-600/25 border border-red-500 flex flex-col lg:flex-row lg:items-center justify-between gap-4';
+        badge.className = 'text-xs font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-red-600 text-white';
+        badge.textContent = 'ALERTA: INFARTO IMINENTE (SIMULADO)';
+        title.textContent = 'Padrão Simulado de Estresse Cardíaco e Queda de SpO₂';
+        desc.textContent = 'Traçado com supradesnivelamento de ST simulado e taquicardia. Em caso real, ligue SAMU 192.';
+        scoreText.textContent = '92%';
+        scoreText.className = 'text-2xl font-mono font-extrabold text-red-400';
+        emergencyBtn.classList.remove('hidden');
+        emergencyBtn.classList.add('inline-flex');
+        ecgStatus.textContent = 'SUPRA DE ST SIMULADO (CENÁRIO INFARTO)';
+        ecgStatus.className = 'text-red-400 font-bold';
+        ecgDot.className = 'w-2.5 h-2.5 rounded-full bg-red-500 animate-ping';
+
+        watchScreen.className = 'bg-black rounded-[2.1rem] p-4 border-2 border-red-500 relative overflow-hidden flex flex-col justify-between min-h-[305px]';
+        watchAlertPill.className = 'mt-2 py-1 px-2.5 rounded-full bg-red-600 text-white text-center text-[10px] font-extrabold uppercase tracking-wider animate-pulse';
+        watchAlertPill.textContent = '⚠ ALERTA CARDÍACO / INFARTO';
+        watchHeartIcon.className = 'w-6 h-6 text-red-500 fill-current animate-heartbeat';
+        playAlertBeep(true);
+
+      } else if (isModerateAlert) {
+        state.isCritical = false;
+        monitor.className = 'bg-navy-900/95 rounded-3xl p-5 sm:p-8 border-2 border-amber-500/70 shadow-2xl transition-all duration-300';
+        banner.className = 'rounded-2xl p-4 sm:p-5 mb-8 bg-amber-500/20 border border-amber-500/50 flex flex-col lg:flex-row lg:items-center justify-between gap-4';
+        badge.className = 'text-xs font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-400 text-navy-950';
+        badge.textContent = 'ATENÇÃO: VARIAÇÃO SIMULADA';
+        title.textContent = 'Parâmetros Fora da Faixa de Repouso';
+        desc.textContent = 'Um ou mais sinais vitais simulados estão fora da faixa habitual em repouso.';
+        scoreText.textContent = '54%';
+        scoreText.className = 'text-2xl font-mono font-extrabold text-amber-400';
+        emergencyBtn.classList.add('hidden');
+        emergencyBtn.classList.remove('inline-flex');
+        ecgStatus.textContent = 'RITMO EM OBSERVAÇÃO';
+        ecgStatus.className = 'text-amber-400 font-bold';
+        ecgDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
+
+        watchScreen.className = 'bg-black rounded-[2.1rem] p-4 border border-amber-500 relative overflow-hidden flex flex-col justify-between min-h-[305px]';
+        watchAlertPill.className = 'mt-2 py-1 px-2.5 rounded-full bg-amber-500/25 border border-amber-400 text-amber-200 text-center text-[10px] font-bold uppercase tracking-wider';
+        watchAlertPill.textContent = '● ATENÇÃO NOS SINAIS';
+        watchHeartIcon.className = 'w-6 h-6 text-amber-400 fill-current animate-heartbeat';
+        playAlertBeep(false);
+
+      } else {
+        state.isCritical = false;
+        monitor.className = 'bg-navy-900/95 rounded-3xl p-5 sm:p-8 border-2 border-slate-800 shadow-2xl transition-all duration-300';
+        banner.className = 'rounded-2xl p-4 sm:p-5 mb-8 bg-emerald-500/15 border border-emerald-500/40 flex flex-col lg:flex-row lg:items-center justify-between gap-4';
+        badge.className = 'text-xs font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500 text-navy-950';
+        badge.textContent = 'ESTADO ESTÁVEL';
+        title.textContent = 'Sinais Vitais Estáveis no Smartwatch e Monitor';
+        desc.textContent = 'Frequência cardíaca, pressão arterial, SpO₂ e frequência respiratória em faixa esperada.';
+        scoreText.textContent = '10%';
+        scoreText.className = 'text-2xl font-mono font-extrabold text-emerald-400';
+        emergencyBtn.classList.add('hidden');
+        emergencyBtn.classList.remove('inline-flex');
+        ecgStatus.textContent = 'RITMO SINUSAL REGULAR';
+        ecgStatus.className = 'text-emerald-400 font-bold';
+        ecgDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+
+        watchScreen.className = 'bg-black rounded-[2.1rem] p-4 border border-slate-800 relative overflow-hidden flex flex-col justify-between min-h-[305px]';
+        watchAlertPill.className = 'mt-2 py-1 px-2.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-center text-[10px] font-bold uppercase tracking-wider';
+        watchAlertPill.textContent = '● ESTÁVEL / NORMAL';
+        watchHeartIcon.className = 'w-6 h-6 text-emerald-400 fill-current animate-heartbeat';
+      }
+    }
+
+    // Gráfico ECG animado em canvas
+    function initEcgCanvas() {
+      const canvas = document.getElementById('ecgCanvas');
+      const ctx = canvas.getContext('2d');
+      let x = 0;
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        canvas.width = rect.width;
+        canvas.height = rect.height;
+      }
+
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+
+      function getEcgY(phase, height, beatCount) {
+        const mid = height * 0.56;
+        const amp = height * 0.40;
+        const isHeartAlert = state.scenario === 'infarto' || ((state.bpm >= 125 && state.spo2 <= 92) || (state.bpm >= 135 && state.resp >= 24));
+        const isStrokeAlert = state.scenario === 'avc' || (state.sys >= 180 || state.dia >= 115);
+
+        if (phase > 0.10 && phase < 0.20) {
+          if (isStrokeAlert) {
+            return mid - Math.sin(phase * 95) * (amp * 0.08);
+          }
+          return mid - Math.sin(((phase - 0.10) / 0.10) * Math.PI) * (amp * 0.18);
+        }
+
+        if (phase >= 0.28 && phase < 0.31) {
+          return mid + ((phase - 0.28) / 0.03) * (amp * 0.20);
+        }
+        if (phase >= 0.31 && phase < 0.35) {
+          return mid - Math.sin(((phase - 0.31) / 0.04) * Math.PI) * amp;
+        }
+        if (phase >= 0.35 && phase < 0.38) {
+          return mid + Math.sin(((phase - 0.35) / 0.03) * Math.PI) * (amp * 0.28);
+        }
+
+        // Supradesnivelamento de ST simulado para Infarto
+        if (isHeartAlert && phase >= 0.38 && phase <= 0.68) {
+          const stLift = amp * 0.36;
+          const tWave = Math.sin(((phase - 0.38) / 0.30) * Math.PI) * (amp * 0.48);
+          return mid - Math.max(stLift * (1 - (phase - 0.38) / 0.35), tWave);
+        }
+
+        if (phase > 0.50 && phase < 0.68) {
+          return mid - Math.sin(((phase - 0.50) / 0.18) * Math.PI) * (amp * 0.28);
+        }
+
+        return mid;
+      }
+
+      let phase = 0;
+      let beatCount = 0;
+      let prevX = 0;
+      let prevY = canvas.height * 0.56;
+
+      function draw() {
+        const w = canvas.width;
+        const h = canvas.height;
+
+        ctx.fillStyle = 'rgba(5, 12, 23, 0.96)';
+        ctx.fillRect(x, 0, 20, h);
+
+        const speed = 2.3;
+        const isStrokeAlert = state.scenario === 'avc' || (state.sys >= 180 || state.dia >= 115);
+        // Irregularidade R-R simulada para AVC
+        const rrIrregularity = isStrokeAlert ? (1 + 0.22 * Math.sin(beatCount * 2.4)) : 1;
+        const freq = (state.bpm / 60) * rrIrregularity;
+
+        const nextPhase = phase + (freq * 0.016);
+        if (nextPhase >= 1) beatCount++;
+        phase = nextPhase % 1;
+
+        const nextX = x + speed;
+        const nextY = getEcgY(phase, h, beatCount);
+
+        ctx.beginPath();
+        ctx.strokeStyle = state.isCritical ? '#F87171' : '#22D3EE';
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+
+        if (nextX >= w) {
+          x = 0;
+          prevX = 0;
+          prevY = nextY;
+        } else {
+          ctx.moveTo(prevX, prevY);
+          ctx.lineTo(nextX, nextY);
+          ctx.stroke();
+          prevX = nextX;
+          prevY = nextY;
+          x = nextX;
+        }
+
+        requestAnimationFrame(draw);
+      }
+
+      draw();
+    }
+
+    // Central Simulada de Emissão de Alertas
+    let hasDispatchedOnce = false;
+
+    function dispatchAlert(target) {
+      const logContainer = document.getElementById('alertLogContainer');
+      if (!hasDispatchedOnce) {
+        logContainer.innerHTML = '';
+        hasDispatchedOnce = true;
+      }
+
+      const famNome = document.getElementById('famNome').value.trim() || 'Familiar Não Informado';
+      const famParentesco = document.getElementById('famParentesco').value.trim() || 'Contato';
+      const famTelefone = document.getElementById('famTelefone').value.trim() || 'Sem telefone';
+
+      const planoOperadora = document.getElementById('planoOperadora').value.trim() || 'Operadora Não Informada';
+      const planoCarteirinha = document.getElementById('planoCarteirinha').value.trim() || 'Sem número';
+      const planoCanal = document.getElementById('planoCanal').value;
+
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const vitalsSnapshot = `BPM ${state.bpm} | PA state.sys/{state.dia} mmHg | SpO₂ ${state.spo2}% | Resp ${state.resp} irpm`;
+
+      const destinations = [];
+      if (target === 'familiar' || target === 'ambos') {
+        destinations.push(`Familiar: famNome({famParentesco}) — ${famTelefone}`);
+      }
+      if (target === 'plano' || target === 'ambos') {
+        destinations.push(`Plano: ${planoOperadora} [Cart. ${planoCarteirinha}] via ${planoCanal}`);
+      }
+
+      const item = document.createElement('div');
+      item.className = `p-3.5 rounded-xl border text-xs space-y-1.5 ${
+        state.isCritical
+          ? 'bg-red-950/35 border-red-500/40 text-red-100'
+          : 'bg-navy-900 border-slate-700 text-slate-200'
+      }`;
+
+      item.innerHTML = `
+        <div class="flex items-center justify-between font-mono text-[11px]">
+          <span class="font-bold text-cyan-300">${timeStr}</span>
+          <span class="px-2 py-0.5 rounded bg-white/10 font-semibold">${state.scenarioLabel}</span>
+        </div>
+        <div class="font-bold text-white">${destinations.join(' • ')}</div>
+        <div class="font-mono text-[11px] text-slate-300">${vitalsSnapshot}</div>
+        <div class="text-[11px] font-semibold text-emerald-400">
+          Status simulado: Registrado em fila educativa (sem envio externo real)
+        </div>
+      `;
+
+      logContainer.prepend(item);
+    }
+
+    function clearAlertLog() {
+      const logContainer = document.getElementById('alertLogContainer');
+      logContainer.innerHTML = `
+        <div class="p-3.5 rounded-xl bg-navy-900/90 border border-slate-800 text-xs text-slate-400">
+          Log limpo. Clique em um dos botões para emitir um novo alerta simulado.
+        </div>
+      `;
+      hasDispatchedOnce = false;
+    }
+
+    function openSamuModal() {
+      const modal = document.getElementById('samuModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSamuModal() {
+      const modal = document.getElementById('samuModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    window.addEventListener('load', () => {
+      initShareAndQRCode();
+      evaluateVitals();
+      initEcgCanvas();
+    });
+  </script>
+</body>
+</html>
+
+
+
